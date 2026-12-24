@@ -271,7 +271,12 @@ export function Investigation({
             </p>
             {candidates.length ? (
               <>
-                <p>{facts.tie}</p>
+                <p>
+                  {facts.tie ||
+                    (candidates[0].score < 0.1
+                      ? "Weak evidence. Verify the source identifier before relying on any candidate."
+                      : "Check the source identifier before relying on any candidate.")}
+                </p>
                 <div className="scroll">
                   <table>
                     <thead>
@@ -304,7 +309,11 @@ export function Investigation({
                             {money(c.paid - r.expected!, true)}
                           </td>
                           <td className="num">{c.multiplicity}</td>
-                          <td className="num">{c.score.toFixed(4)}</td>
+                          <td className="num">
+                            {c.score < 0.0001
+                              ? c.score.toExponential(2)
+                              : c.score.toFixed(4)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -348,6 +357,16 @@ export function Investigation({
               {facts.amount} {facts.signal}
             </p>
             <strong>{facts.action}</strong>
+            {data.docs[0] && (
+              <p>
+                Related guidance ·{" "}
+                <a href={data.docs[0].url} target="_blank" rel="noreferrer">
+                  {data.docs[0].title}
+                </a>
+                <br />
+                {data.docs[0].note}
+              </p>
+            )}
             {cloud && (
               <>
                 <p>

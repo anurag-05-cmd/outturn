@@ -594,7 +594,7 @@ function App() {
                         " incomplete records"
                       : page === 2
                         ? "Order and payment evidence"
-                        : "Identifier-withheld matching experiment"}
+                        : "Matching with order IDs withheld"}
                 </p>
               </div>
               <div className="actions">

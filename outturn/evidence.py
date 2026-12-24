@@ -81,6 +81,12 @@ def candidates(db, expected):
 def summary(detail):
     r = detail["record"]
     action, query = ACTIONS[r["reason"]]
+    if r["reason"] == "Amount mismatch":
+        query = (
+            "currency minor unit amount differences order items reference"
+            if r["delta"] > 0
+            else "partial payment remaining balance currency amount"
+        )
     docs = search(query)
     facts = {"result": r["reason"] + ".", "action": action}
     if r["delta"] is not None:
