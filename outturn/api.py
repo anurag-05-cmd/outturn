@@ -4,6 +4,7 @@ import json
 import os
 from typing import Literal
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
@@ -12,7 +13,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .acquire import ROOT
+from .cloud import choose
 from .db import connect, ingest, now, reconcile
+from .evidence import candidates, summary
+from .retrieval import benchmark, search
 
 load_dotenv(ROOT / ".env")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -99,7 +103,7 @@ def run():
 @app.get("/api/evaluation")
 def evaluation():
     with connect() as db:
-        return experiment(db, "report")
+        return dict(**experiment(db, "report"), retrieval_test=benchmark())
 
 
 JOIN = """ FROM results r
@@ -202,13 +206,30 @@ def review(ref: str, decision: Review):
 def detail(ref: str):
     with connect() as db:
         db.execute("BEGIN")
-        return dict(
+        result = dict(
             record=record(db, ref),
             history=history(db, ref),
             items=allrows(db, "SELECT * FROM items WHERE id=? ORDER BY seq", (ref,)),
             payments=allrows(db, "SELECT * FROM payments WHERE id=? ORDER BY seq", (ref,)),
             anomaly=next(iter(allrows(db, "SELECT * FROM indicators WHERE id=?", (ref,))), None),
         )
+
+        result["candidates"] = candidates(db, result["record"]["expected"])
+        return dict(**result, **summary(result))
+
+
+@app.get("/api/search")
+def documentation(q: str = Query(min_length=1, max_length=100)):
+    return search(q)
+
+
+@app.post("/api/records/{ref}/assist")
+def assist(ref: str):
+    case = detail(ref)
+    try:
+        return choose(case)
+    except (KeyError, ValueError, IndexError, TypeError, httpx.HTTPError) as exc:
+        raise HTTPException(503, "No verified cloud summary. Use the local evidence.") from exc
 
 
 dist = ROOT / "web" / "dist"
