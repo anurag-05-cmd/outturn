@@ -89,16 +89,18 @@ export function Ledger({
     [retry, setRetry] = useState(0);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    if (q === term) return;
     const t = setTimeout(() => {
       setTerm(q);
       setPage(1);
     }, 220);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, term]);
   useEffect(() => {
     function focus(e: KeyboardEvent) {
       if (
         e.key === "/" &&
+        search.current?.offsetParent &&
         !document.querySelector("dialog[open]") &&
         document.activeElement !== search.current
       ) {
@@ -535,12 +537,13 @@ function App() {
           <nav>
             {nav.map(([name, Icon], i) => (
               <a
+                aria-label={name}
                 aria-current={page === i ? "page" : undefined}
                 href={"#" + i + (i === 2 && selected ? "/" + selected : "")}
                 key={name}
               >
                 <Icon />
-                {name}
+                <span>{name}</span>
               </a>
             ))}
           </nav>
