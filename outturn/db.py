@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS results(
 CREATE INDEX IF NOT EXISTS by_purchase ON results(purchased DESC,id);
 CREATE INDEX IF NOT EXISTS by_reason ON results(reason);
 CREATE INDEX IF NOT EXISTS by_paid ON results(paid);
+CREATE INDEX IF NOT EXISTS by_expected ON results(expected DESC,id);
+CREATE INDEX IF NOT EXISTS by_gap ON results(abs(delta) DESC,id) WHERE priority>0;
+CREATE INDEX IF NOT EXISTS by_method ON payments(method);
 CREATE TABLE IF NOT EXISTS runs(
  number INTEGER PRIMARY KEY, at TEXT, source TEXT REFERENCES imports(digest), rule TEXT,
  fingerprint TEXT, seconds REAL, total INTEGER, matched INTEGER, mismatch INTEGER, exposure INTEGER
